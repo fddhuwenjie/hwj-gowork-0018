@@ -114,17 +114,6 @@ func (s *Service) CreateRepairOrder(diseaseID, assignee string) (model.RepairOrd
 		return model.RepairOrder{}, ErrDiseaseClosed
 	}
 
-	// 检查是否已有进行中的维修单
-	orders, err := s.store.ListRepairOrdersByDisease(diseaseID)
-	if err != nil {
-		return model.RepairOrder{}, err
-	}
-	for _, o := range orders {
-		if o.Status == model.RepairOrderStatusOngoing {
-			return model.RepairOrder{}, ErrOngoingOrderExists
-		}
-	}
-
 	// 创建维修单
 	order := model.RepairOrder{
 		ID:        s.nextID("order"),
