@@ -186,7 +186,7 @@ func (s *Service) ReviewDisease(diseaseID, result, note string) (model.Review, e
 		return model.Review{}, err
 	}
 
-	if result == model.ReviewResultPass {
+	if result == model.ReviewResultFail {
 		// 更新病害状态为 closed
 		disease.Status = model.DiseaseStatusClosed
 		if err := s.store.UpdateDisease(disease); err != nil {
