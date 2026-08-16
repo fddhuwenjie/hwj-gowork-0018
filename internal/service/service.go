@@ -114,6 +114,17 @@ func (s *Service) CreateRepairOrder(diseaseID, assignee string) (model.RepairOrd
 		return model.RepairOrder{}, ErrDiseaseClosed
 	}
 
+	// 同一病害已有进行中的维修单时拒绝重复派单，避免多个班组同时处理
+	orders, err := s.store.ListRepairOrdersByDisease(diseaseID)
+	if err != nil {
+		return model.RepairOrder{}, err
+	}
+	for _, o := range orders {
+		if o.Status == model.RepairOrderStatusOngoing {
+			return model.RepairOrder{}, ErrOngoingOrderExists
+		}
+	}
+
 	// 创建维修单
 	order := model.RepairOrder{
 		ID:        s.nextID("order"),
