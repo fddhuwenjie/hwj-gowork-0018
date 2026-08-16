@@ -203,3 +203,24 @@ func TestRiskSummary(t *testing.T) {
 		t.Errorf("风险摘要应为无，实际: %s", summary)
 	}
 }
+
+func TestPassingReviewCompletesOngoingOrder(t *testing.T) {
+	memStore := store.NewMemoryStore()
+	svc := service.NewService(memStore)
+	joint, _ := svc.RegisterJoint("bridge-order", "南侧")
+	disease, _ := svc.CreateDisease(joint.ID, joint.BridgeID, model.RiskLevelHigh, "严重错台")
+	order, err := svc.CreateRepairOrder(disease.ID, "维修班组")
+	if err != nil {
+		t.Fatalf("派单失败: %v", err)
+	}
+	if _, err := svc.ReviewDisease(disease.ID, model.ReviewResultPass, "复验合格"); err != nil {
+		t.Fatalf("复验失败: %v", err)
+	}
+	orders, err := memStore.ListRepairOrdersByDisease(disease.ID)
+	if err != nil {
+		t.Fatalf("查询维修单失败: %v", err)
+	}
+	if len(orders) != 1 || orders[0].ID != order.ID || orders[0].Status != model.RepairOrderStatusCompleted {
+		t.Fatalf("通过复验后维修单应完成，实际: %+v", orders)
+	}
+}
