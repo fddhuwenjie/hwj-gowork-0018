@@ -224,3 +224,41 @@ func TestPassingReviewCompletesOngoingOrder(t *testing.T) {
 		t.Fatalf("通过复验后维修单应完成，实际: %+v", orders)
 	}
 }
+
+func TestFailingReviewKeepsOrderOngoing(t *testing.T) {
+	memStore := store.NewMemoryStore()
+	svc := service.NewService(memStore)
+	joint, _ := svc.RegisterJoint("bridge-fail", "北侧")
+	disease, _ := svc.CreateDisease(joint.ID, joint.BridgeID, model.RiskLevelHigh, "严重错台")
+	order, err := svc.CreateRepairOrder(disease.ID, "维修班组")
+	if err != nil {
+		t.Fatalf("派单失败: %v", err)
+	}
+
+	// 复验失败：病害与维修单均应保持进行中
+	if _, err := svc.ReviewDisease(disease.ID, model.ReviewResultFail, "未达标"); err != nil {
+		t.Fatalf("复验失败出错: %v", err)
+	}
+
+	diseases, _ := svc.GetOpenDiseasesByBridge(joint.BridgeID)
+	if len(diseases) != 1 || diseases[0].Status != model.DiseaseStatusProcessing {
+		t.Fatalf("复验失败后病害应仍为 processing，实际: %+v", diseases)
+	}
+
+	orders, err := memStore.ListRepairOrdersByDisease(disease.ID)
+	if err != nil {
+		t.Fatalf("查询维修单失败: %v", err)
+	}
+	if len(orders) != 1 || orders[0].ID != order.ID || orders[0].Status != model.RepairOrderStatusOngoing {
+		t.Fatalf("复验失败后维修单应仍为 ongoing，实际: %+v", orders)
+	}
+
+	// 随后复验合格：病害关闭、维修单完成，形成闭环
+	if _, err := svc.ReviewDisease(disease.ID, model.ReviewResultPass, "修复合格"); err != nil {
+		t.Fatalf("再次复验出错: %v", err)
+	}
+	orders, _ = memStore.ListRepairOrdersByDisease(disease.ID)
+	if len(orders) != 1 || orders[0].Status != model.RepairOrderStatusCompleted {
+		t.Fatalf("通过复验后维修单应完成，实际: %+v", orders)
+	}
+}

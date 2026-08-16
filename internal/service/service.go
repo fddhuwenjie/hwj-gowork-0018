@@ -192,8 +192,25 @@ func (s *Service) ReviewDisease(diseaseID, result, note string) (model.Review, e
 		if err := s.store.UpdateDisease(disease); err != nil {
 			return model.Review{}, err
 		}
+
+		// 闭环关联状态同步：病害关闭时，将该病害下所有进行中的维修单
+		// 置为已完成，否则病害已关闭而维修单仍为 ongoing，会被后台
+		// 当作在办任务。
+		orders, err := s.store.ListRepairOrdersByDisease(diseaseID)
+		if err != nil {
+			return model.Review{}, err
+		}
+		for _, o := range orders {
+			if o.Status != model.RepairOrderStatusOngoing {
+				continue
+			}
+			o.Status = model.RepairOrderStatusCompleted
+			if err := s.store.UpdateRepairOrder(o); err != nil {
+				return model.Review{}, err
+			}
+		}
 	}
-	// 若 result == fail，则状态保持不变
+	// 若 result == fail，则病害与维修单状态均保持不变（维修单仍为 ongoing，等待返修）
 	return review, nil
 }
 
