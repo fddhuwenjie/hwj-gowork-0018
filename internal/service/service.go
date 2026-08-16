@@ -114,6 +114,16 @@ func (s *Service) CreateRepairOrder(diseaseID, assignee string) (model.RepairOrd
 		return model.RepairOrder{}, ErrDiseaseClosed
 	}
 
+	orders, err := s.store.ListRepairOrdersByDisease(diseaseID)
+	if err != nil {
+		return model.RepairOrder{}, err
+	}
+	for _, order := range orders {
+		if order.Status == model.RepairOrderStatusOngoing {
+			return model.RepairOrder{}, ErrOngoingOrderExists
+		}
+	}
+
 	// 创建维修单
 	order := model.RepairOrder{
 		ID:        s.nextID("order"),
