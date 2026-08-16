@@ -246,8 +246,8 @@ func (s *Service) GetRiskSummary(bridgeID string) (string, error) {
 				maxLevel = 2
 			}
 		case model.RiskLevelHigh:
-			if maxLevel < 1 {
-				maxLevel = 1
+			if maxLevel < 3 {
+				maxLevel = 3
 			}
 		}
 	}
