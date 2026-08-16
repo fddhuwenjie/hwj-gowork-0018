@@ -192,6 +192,18 @@ func (s *Service) ReviewDisease(diseaseID, result, note string) (model.Review, e
 		if err := s.store.UpdateDisease(disease); err != nil {
 			return model.Review{}, err
 		}
+		orders, err := s.store.ListRepairOrdersByDisease(diseaseID)
+		if err != nil {
+			return model.Review{}, err
+		}
+		for _, order := range orders {
+			if order.Status == model.RepairOrderStatusOngoing {
+				order.Status = model.RepairOrderStatusCompleted
+				if err := s.store.UpdateRepairOrder(order); err != nil {
+					return model.Review{}, err
+				}
+			}
+		}
 	}
 	// 若 result == fail，则状态保持不变
 	return review, nil
