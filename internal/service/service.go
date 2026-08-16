@@ -163,17 +163,6 @@ func (s *Service) ReviewDisease(diseaseID, result, note string) (model.Review, e
 		return model.Review{}, ErrInvalidReviewResult
 	}
 
-	// 高风险病害必须关联维修单
-	if disease.Level == model.RiskLevelHigh {
-		orders, err := s.store.ListRepairOrdersByDisease(diseaseID)
-		if err != nil {
-			return model.Review{}, err
-		}
-		if len(orders) == 0 {
-			return model.Review{}, ErrHighRiskNeedsOrder
-		}
-	}
-
 	// 创建复验记录
 	review := model.Review{
 		ID:         s.nextID("review"),
